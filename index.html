@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pour toi</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#d4452c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Caprasimo;src:url(capra.woff2);font-display:block}
+@font-face{font-family:Outfit;font-weight:100 900;src:url(outfit.woff2);font-display:block}
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#d4452c;color:#fff;font:18px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+button{font:700 20px/1 Outfit,system-ui,sans-serif;color:#d4452c;background:#fff;border:0;border-radius:999px;min-height:60px;padding:0 32px;display:inline-flex;align-items:center;gap:14px;cursor:pointer}
+button:focus-visible{outline:4px solid #f6dfaf;outline-offset:4px}
+#accueil{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+.mot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px 20px 12px}
+h1{font:400 clamp(56px,15vw,104px)/1 Caprasimo,Georgia,serif}
+.conseil{display:flex;align-items:center;gap:12px;color:#fff;font-weight:500}
+.nous{display:block;width:min(100%,900px);margin:0 auto -2px;height:auto;max-height:52vh;object-fit:contain;object-position:bottom}
+@media (orientation:landscape) and (max-height:620px){
+ #accueil{grid-template:1fr/1fr 1.1fr;align-items:end}
+ .mot{align-self:center}
+ .nous{max-height:88vh}
+ h1{font-size:clamp(44px,8vw,84px)}
+}
+#salle{position:fixed;inset:0;background:#0b0709;display:none}
+#salle.on{display:block}
+#scene{position:absolute;left:50%;top:50%;width:100vw;height:100vh;width:100dvw;height:100dvh;transform:translate(-50%,-50%)}
+#salle.tourne #scene{width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#0b0709}
+#fin{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b0709}
+#fin.on{display:flex}
+#pause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b070999}
+#pause.on{display:flex}
+#souci{position:absolute;inset:auto 0 24px;text-align:center;padding:0 20px;display:none}
+</style>
+</head>
+<body>
+<main id="accueil">
+ <div class="mot">
+  <h1>Pour toi</h1>
+  <p class="conseil"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="24" height="14" rx="3"/><path d="M8 7a9 9 0 0 1 12-2M20 1v4.500h-4.500"/></svg>Monte le son et tourne ton téléphone</p>
+  <button id="go" type="button"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M1 1.500v17L17 10z" fill="#d4452c"/></svg>Lancer le film</button>
+ </div>
+ <img class="nous" src="nous.png" width="1240" height="640" alt="Deux personnages dessinés : lui tend une carte rouge, elle sourit">
+</main>
+<section id="salle" aria-label="Le film">
+ <div id="scene">
+  <video id="v" playsinline preload="auto" src="film.mp4"></video>
+  <div id="pause"><button id="reprendre" type="button">Reprendre</button></div>
+  <div id="fin"><button id="revoir" type="button">Revoir</button></div>
+  <p id="souci">Le film n’arrive pas à se charger. Vérifie ta connexion, puis recharge la page.</p>
+ </div>
+</section>
+<script>
+{
+ const $=i=>document.getElementById(i),v=$('v'),salle=$('salle');
+ let secours=false;
+ // téléphone tenu droit : on couche l'image, elle remplit l'écran quand on tourne le téléphone
+ const poser=()=>salle.classList.toggle('tourne',innerHeight>innerWidth&&innerWidth<700);
+ addEventListener('resize',poser);poser();
+ const jouer=()=>{$('fin').classList.remove('on');$('pause').classList.remove('on');const p=v.play();if(p)p.catch(()=>{if(!v.error)$('pause').classList.add('on')})};
+ $('go').addEventListener('click',()=>{poser();$('accueil').style.display='none';salle.classList.add('on');jouer()});
+ $('revoir').addEventListener('click',e=>{e.stopPropagation();v.currentTime=0;jouer()});
+ $('reprendre').addEventListener('click',e=>{e.stopPropagation();jouer()});
+ v.addEventListener('click',()=>{if(v.paused)jouer();else{v.pause();$('pause').classList.add('on')}});
+ v.addEventListener('ended',()=>$('fin').classList.add('on'));
+ // si le navigateur refuse la lecture directe, on charge le film en entier
+ v.addEventListener('error',async()=>{
+  if(secours){$('souci').style.display='block';return}
+  secours=true;
+  try{const r=await fetch('film.mp4');if(!r.ok)throw 0;v.src=URL.createObjectURL(await r.blob());if(salle.classList.contains('on'))jouer()}
+  catch(e){$('souci').style.display='block'}
+ });
+}
+</script>
+</body>
+</html>
